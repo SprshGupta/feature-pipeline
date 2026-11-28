@@ -1,0 +1,46 @@
+# Run configuration. logical_date is the "as of" point — ALL windows are
+# computed relative to it (never wall-clock), which is what makes runs deterministic.
+run:
+  run_id: "poc-001"
+  logical_date: "2022-09-30"   # features computed as of this date
+
+paths:
+  source_csv: "dataset/ecommerce_data.csv"
+  landing_db: "data/landing.db"
+  warehouse_db: "data/warehouse.db"
+  feature_store_db: "data/feature_store.db"
+  training_csv: "data/training_set.csv"
+  events_csv: "dataset/recommendation_system/sample/events_sample.csv"
+  rec_db: "data/rec.db"
+  recommendations_csv: "data/recommendations.csv"
+
+feature_specs: "features"       # directory of *.yaml feature specs (the no-code surface)
+
+label:
+  horizon_days: 90              # churn = no order in (logical_date, logical_date + 90d]
+
+# --- Recommender track (RetailRocket) ---
+rec:
+  seed: 42
+  weights: {view: 1, addtocart: 3, transaction: 5}  # implicit-feedback intent tiers
+  test_cutoff_quantile: 0.8     # time-based split: last 20% of time = test
+  top_k: 10                     # K for Recall@K / NDCG@K / MAP@K
+
+  # Stage A — candidate generation
+  candidates:
+    covis_top_n: 50             # co-visitation candidates per user
+    popularity_top_m: 50        # popularity candidates per user
+
+  # Stage B — ranker model selection (PyCaret-style leaderboard; champion wins)
+  ranker:
+    primary_metric: "ndcg@10"   # leaderboard is ranked by this; champion = top row
+    feature_select_k: 3         # keep top-k features (SelectKBest / mutual info)
+    holdout_user_frac: 0.3      # users held out to score the leaderboard (no leakage)
+    models:                     # any mix of baselines + sklearn models + custom (see custom_models.py)
+      - popularity
+      - covisitation
+      - logistic_regression
+      - decision_tree
+      - random_forest
+      - gradient_boosting
+      - custom_mlp

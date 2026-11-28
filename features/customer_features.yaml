@@ -1,0 +1,73 @@
+# The ONLY file an analyst edits to add/remove a feature (no code, no SQL).
+# The compiler turns each entry into deterministic conditional-aggregation SQL.
+feature_group: customer_features_v1
+entity: customer_id
+event_time: order_date
+source_table: orders_clean
+
+features:
+  # --- Recency / Frequency ---
+  - name: orders_count_30d
+    column: order_id
+    aggregation: count_distinct
+    window_days: 30
+    fillna: 0
+  - name: orders_count_90d
+    column: order_id
+    aggregation: count_distinct
+    window_days: 90
+    fillna: 0
+  - name: orders_count_lifetime
+    column: order_id
+    aggregation: count_distinct
+    window_days: 0            # 0 = lifetime
+    fillna: 0
+  - name: recency_days
+    column: order_date
+    aggregation: days_since_max
+    window_days: 0
+    fillna: 9999
+
+  # --- Monetary ---
+  - name: sales_sum_30d
+    column: sales_per_order
+    aggregation: sum
+    window_days: 30
+    fillna: 0.0
+  - name: sales_sum_90d
+    column: sales_per_order
+    aggregation: sum
+    window_days: 90
+    fillna: 0.0
+  - name: sales_sum_lifetime
+    column: sales_per_order
+    aggregation: sum
+    window_days: 0
+    fillna: 0.0
+  - name: avg_order_value_lifetime
+    column: sales_per_order
+    aggregation: avg
+    window_days: 0
+    fillna: 0.0
+  - name: profit_sum_lifetime
+    column: profit_per_order
+    aggregation: sum
+    window_days: 0
+    fillna: 0.0
+
+  # --- Behaviour / quality signals ---
+  - name: distinct_categories_lifetime
+    column: category_name
+    aggregation: count_distinct
+    window_days: 0
+    fillna: 0
+  - name: avg_discount
+    column: order_item_discount
+    aggregation: avg
+    window_days: 0
+    fillna: 0.0
+  - name: late_delivery_rate       # name ends in _rate -> validated to [0,1]
+    column: is_late
+    aggregation: avg
+    window_days: 0
+    fillna: 0.0
